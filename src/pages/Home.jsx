@@ -26,13 +26,13 @@ const Home = () => {
   const activeChatId = useSelector(state => state.chat.activeChatId);
   const input = useSelector(state => state.chat.input);
   const isSending = useSelector(state => state.chat.isSending);
-  const [ sidebarOpen, setSidebarOpen ] = React.useState(false);
-  const [ socket, setSocket ] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [socket, setSocket] = useState(null);
 
   const activeChat = chats.find(c => c.id === activeChatId) || null;
 
-  const [ messages, setMessages ] = useState([
-   
+  const [messages, setMessages] = useState([
+
   ]);
 
   const handleNewChat = async () => {
@@ -41,7 +41,7 @@ const Home = () => {
     if (title) title = title.trim();
     if (!title) return
 
-    const response = await axios.post("http://localhost:3000/api/chat/", {
+    const response = await axios.post("http://localhost:3000/api/chat/create-chat", {
       title
     }, {
       withCredentials: true
@@ -56,21 +56,19 @@ const Home = () => {
 
     axios.get("http://localhost:3000/api/chat/", { withCredentials: true })
       .then(response => {
-        
         dispatch(setChats(response.data.chats.reverse()));
       })
+      .catch(err => console.error(err));
 
     const tempSocket = io("http://localhost:3000", {
       withCredentials: true,
     })
-
     tempSocket.on("ai-response", (messagePayload) => {
-     
 
-      setMessages((prevMessages) => [ ...prevMessages, {
+      setMessages((prevMessages) => [...prevMessages, {
         type: 'ai',
         content: messagePayload.content
-      } ]);
+      }]);
 
       dispatch(sendingFinished());
     });
@@ -82,16 +80,14 @@ const Home = () => {
   const sendMessage = async () => {
 
     const trimmed = input.trim();
-   
+
     if (!trimmed || !activeChatId || isSending) return;
     dispatch(sendingStarted());
 
-    const newMessages = [ ...messages, {
+    const newMessages = [...messages, {
       type: 'user',
       content: trimmed
-    } ];
-
-    
+    }];
 
     setMessages(newMessages);
     dispatch(setInput(''));
@@ -105,61 +101,60 @@ const Home = () => {
 
   const getMessages = async (chatId) => {
 
-   const response = await  axios.get(`http://localhost:3000/api/chat/${chatId}`, { withCredentials: true })
-    
+    const response = await axios.get(`http://localhost:3000/api/chat/${chatId}`, { withCredentials: true })
 
-   setMessages(response.data.messages.map(m => ({
-     type: m.role === 'user' ? 'user' : 'ai',
-     content: m.content
-   })));
+    setMessages(response.data.messages.map(m => ({
+      type: m.role === 'user' ? 'user' : 'ai',
+      content: m.content,
+    })));
 
   }
 
 
-return (
-  <div className="chat-layout minimal">
-    <ChatMobileBar
-      onToggleSidebar={() => setSidebarOpen(o => !o)}
-      onNewChat={handleNewChat}
-    />
-    <ChatSidebar
-      chats={chats}
-      activeChatId={activeChatId}
-      onSelectChat={(id) => {
-        dispatch(selectChat(id));
-        setSidebarOpen(false);
-        getMessages(id);
-      }}
-      onNewChat={handleNewChat}
-      open={sidebarOpen}
-    />
-    <main className="chat-main" role="main">
-      {messages.length === 0 && (
-        <div className="chat-welcome" aria-hidden="true">
-          <div className="chip">Early Preview</div>
-          <h1>ChatGPT Clone</h1>
-          <p>Ask anything. Paste text, brainstorm ideas, or get quick explanations. Your chats stay in the sidebar so you can pick up where you left off.</p>
-        </div>
-      )}
-      <ChatMessages messages={messages} isSending={isSending} />
-      {
-        activeChatId &&
-        <ChatComposer
-          input={input}
-          setInput={(v) => dispatch(setInput(v))}
-          onSend={sendMessage}
-          isSending={isSending}
-        />}
-    </main>
-    {sidebarOpen && (
-      <button
-        className="sidebar-backdrop"
-        aria-label="Close sidebar"
-        onClick={() => setSidebarOpen(false)}
+  return (
+    <div className="chat-layout minimal">
+      <ChatMobileBar
+        onToggleSidebar={() => setSidebarOpen(o => !o)}
+        onNewChat={handleNewChat}
       />
-    )}
-  </div>
-);
+      <ChatSidebar
+        chats={chats}
+        activeChatId={activeChatId}
+        onSelectChat={(id) => {
+          dispatch(selectChat(id));
+          setSidebarOpen(false);
+          getMessages(id);
+        }}
+        onNewChat={handleNewChat}
+        open={sidebarOpen}
+      />
+      <main className="chat-main" role="main">
+        {messages.length === 0 && (
+          <div className="chat-welcome" aria-hidden="true">
+            <div className="chip">Early Preview</div>
+            <h1>ChatGPT Clone</h1>
+            <p>Ask anything. Paste text, brainstorm ideas, or get quick explanations. Your chats stay in the sidebar so you can pick up where you left off.</p>
+          </div>
+        )}
+        <ChatMessages messages={messages} isSending={isSending} />
+        {
+          activeChatId &&
+          <ChatComposer
+            input={input}
+            setInput={(v) => dispatch(setInput(v))}
+            onSend={sendMessage}
+            isSending={isSending}
+          />}
+      </main>
+      {sidebarOpen && (
+        <button
+          className="sidebar-backdrop"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+    </div>
+  );
 };
 
 export default Home;

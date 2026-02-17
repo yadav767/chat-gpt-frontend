@@ -1,48 +1,65 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { message } from 'antd';
 
 const Register = () => {
-    const [ form, setForm ] = useState({ email: '', firstname: '', lastname: '', password: '' });
-    const [ submitting, setSubmitting ] = useState(false);
+    const [form, setForm] = useState({ email: '', firstname: '', lastname: '', password: '' });
+    const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
 
 
     function handleChange(e) {
         const { name, value } = e.target;
-        setForm(f => ({ ...f, [ name ]: value }));
+        setForm(f => ({ ...f, [name]: value }));
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
+        // Basic client-side validation
+        const email = (form.email || '').trim();
+        const firstname = (form.firstname || '').trim();
+        const lastname = (form.lastname || '').trim();
+        const password = form.password || '';
+
+        if (!email || !firstname || !lastname || !password) {
+            message.error('Please fill all the details!');
+            return;
+        }
+
+        // Simple email format check
+        const emailRe = /^\S+@\S+\.\S+$/;
+        if (!emailRe.test(email)) {
+            message.error('Please enter a valid email address');
+            return;
+        }
+
+        if (password.length < 6) {
+            message.error('Password must be at least 6 characters');
+            return;
+        }
+
         setSubmitting(true);
-        console.log(form);
 
         axios.post("http://localhost:3000/api/auth/register", {
-            email: form.email,
+            email: email,
             fullName: {
-                firstName: form.firstname,
-                lastName: form.lastname
+                firstName: firstname,
+                lastName: lastname
             },
-            password: form.password
+            password: password
         }, {
             withCredentials: true
         }).then((res) => {
-            console.log(res);
-            navigate("/");
-        }).catch((err) => {
-            console.error(err);
-            alert('Registration failed (placeholder)');
-        })
-
-        try {
-            // Placeholder: integrate real registration logic / API call.
-
-        } catch (err) {
-            console.error(err);
-        } finally {
             setSubmitting(false);
-        }
+            message.success('Account created successfully');
+            navigate('/login');
+        }).catch((err) => {
+            setSubmitting(false);
+            const errMsg = err?.response?.data?.message || 'Registration failed';
+            message.error(errMsg);
+        })
+        
     }
 
     return (

@@ -1,38 +1,53 @@
 import React, { useState } from 'react';
-import { Link,useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { message } from 'antd'
 import axios from 'axios';
 
 
 const Login = () => {
-    const [ form, setForm ] = useState({ email: '', password: '' });
-    const [ submitting, setSubmitting ] = useState(false);
+    const [form, setForm] = useState({ email: '', password: '' });
+    const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
-    
+
 
     function handleChange(e) {
         const { name, value } = e.target;
         setForm({ ...form, [name]: value });
     }
 
+
     async function handleSubmit(e) {
         e.preventDefault();
         setSubmitting(true);
+        const email = (form.email || '').trim();
+        const password = (form.password || '').trim();
 
 
- 
+        if (!email || !password) {
+            message.error('Please fill all the details!');
+            return;
+        }
+
+        const emailRe = /^\S+@\S+\.\S+$/;
+        if (!emailRe.test(email)) {
+            message.error('Please enter a valid email address');
+            return;
+        }
 
         axios.post("http://localhost:3000/api/auth/login", {
-            email: form.email,
-            password: form.password
+            email: email,
+            password: password
         },
             {
                 withCredentials: true
             }
         ).then((res) => {
-            console.log(res);
+            message.success("User logged In successfully!")
             navigate("/");
         }).catch((err) => {
-            console.error(err);
+            setSubmitting(false);
+            const errMsg = err?.response?.data?.message || 'Registration failed';
+            message.error(errMsg)
         }).finally(() => {
             setSubmitting(false);
         });
@@ -49,11 +64,11 @@ const Login = () => {
                 <form className="auth-form" onSubmit={handleSubmit} noValidate>
                     <div className="field-group">
                         <label htmlFor="login-email">Email</label>
-                        <input id="login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com"  onChange={handleChange} required />
+                        <input id="login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" onChange={handleChange} required />
                     </div>
                     <div className="field-group">
                         <label htmlFor="login-password">Password</label>
-                        <input id="login-password" name="password" type="password" autoComplete="current-password" placeholder="Your password"  onChange={handleChange} required />
+                        <input id="login-password" name="password" type="password" autoComplete="current-password" placeholder="Your password" onChange={handleChange} required />
                     </div>
                     <button type="submit" className="primary-btn" disabled={submitting}>
                         {submitting ? 'Signing in...' : 'Sign in'}
